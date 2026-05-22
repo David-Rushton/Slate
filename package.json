@@ -1,0 +1,31 @@
+{
+  "name": "dr-tiling-browser",
+  "version": "0.1.0",
+  "description": "A tiling web browser — browse multiple pages side by side in resizable panes",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "build": {
+    "appId": "com.dr.tilingbrowser",
+    "productName": "Dr. Tiling Browser",
+    "files": [
+      "main.js",
+      "src/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    }
+  },
+  "devDependencies": {
+    "electron": "^43.0.0-alpha.1",
+    "electron-builder": "^26.8.1"
+  }
+}

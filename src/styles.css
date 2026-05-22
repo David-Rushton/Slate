@@ -1,0 +1,215 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #141414;
+  color: #cccccc;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  user-select: none;
+}
+
+/* ── Title bar ────────────────────────────────────────────────────────────── */
+
+#title-bar {
+  /*
+   * env(titlebar-area-height) is provided by Electron's Windows Controls
+   * Overlay on Windows.  The fallback (40px) covers macOS and Linux.
+   */
+  height: env(titlebar-area-height, 40px);
+  background: #141414;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-app-region: drag;
+  /*
+   * On Windows, env(titlebar-area-width) is the width of the safe area
+   * (window width minus the native control buttons).  Right padding therefore
+   * equals exactly the space those buttons occupy, keeping the search bar
+   * correctly centred in the remaining area regardless of window width.
+   * The fallback keeps a reasonable gap on macOS/Linux.
+   */
+  padding: 0 calc(100% - env(titlebar-area-width, calc(100% - 148px))) 0 8px;
+  flex-shrink: 0;
+}
+
+/* macOS: traffic-light buttons are top-left; swap the padding sides */
+body.platform-darwin #title-bar {
+  padding: 0 8px 0 80px;
+}
+
+#search-bar-wrapper {
+  /* Interactive elements must opt out of drag so they receive mouse events */
+  -webkit-app-region: no-drag;
+  width: 100%;
+  max-width: 600px;
+}
+
+#search-bar {
+  width: 100%;
+  background: #2a2a2a;
+  border: 1px solid #333;
+  border-radius: 4px;
+  color: #cccccc;
+  padding: 5px 10px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+#search-bar:focus {
+  border-color: #555;
+}
+
+/* ── Body layout ──────────────────────────────────────────────────────────── */
+
+#main {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - env(titlebar-area-height, 40px));
+}
+
+/* ── Menu bar ─────────────────────────────────────────────────────────────── */
+
+#menu-bar {
+  width: 40px;
+  background: #1a1a1a;
+  flex-shrink: 0;
+}
+
+/* ── Pane view ────────────────────────────────────────────────────────────── */
+
+#pane-view {
+  flex: 1;
+  background: #141414;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Panes ────────────────────────────────────────────────────────────────── */
+
+/* ── Dividers ─────────────────────────────────────────────────────────────── */
+
+.pane-divider {
+  position: absolute;
+  z-index: 20;
+}
+
+.pane-divider--v {
+  width: 6px;
+  transform: translateX(-50%);
+  cursor: col-resize;
+}
+
+.pane-divider--h {
+  height: 6px;
+  transform: translateY(-50%);
+  cursor: row-resize;
+}
+
+/* Thin visible line centred inside the wider hit area */
+.pane-divider::after {
+  content: '';
+  position: absolute;
+  background: transparent;
+  transition: background 0.12s;
+}
+
+.pane-divider--v::after {
+  width: 1px;
+  top: 0; bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.pane-divider--h::after {
+  height: 1px;
+  left: 0; right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pane-divider:hover::after,
+.pane-divider--dragging::after {
+  background: #4a9eff;
+}
+
+/* Lock cursor during drag regardless of what is under the pointer */
+#pane-view.is-dragging-v,
+#pane-view.is-dragging-v * { cursor: col-resize !important; }
+#pane-view.is-dragging-h,
+#pane-view.is-dragging-h * { cursor: row-resize !important; }
+
+/* ── Panes ────────────────────────────────────────────────────────────────── */
+
+.pane {
+  position: absolute;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: #1a1a1a;
+  /* Subtle 1px border provides visual separation between adjacent panes */
+  border: 1px solid #252525;
+  /* Flex column so .pane-content gets a definite height for the webview */
+  display: flex;
+  flex-direction: column;
+}
+
+.pane--active {
+  border-color: #3d3d3d;
+}
+
+/* Close button — top-left corner, revealed on hover */
+.pane-toolbar {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.pane:hover .pane-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pane-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  background: rgba(20, 20, 20, 0.8);
+  border: 1px solid #444;
+  border-radius: 50%;
+  color: #999;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
+}
+
+.pane-close:hover {
+  background: #b03030;
+  border-color: #d04040;
+  color: #fff;
+}
+
+.pane-content {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.pane-content webview {
+  position: absolute;
+  inset: 0;
+}

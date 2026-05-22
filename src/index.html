@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>Dr. Tiling Browser</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="title-bar">
+    <div id="search-bar-wrapper">
+      <input id="search-bar" type="text" placeholder="search..."
+             autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="menu-bar"></div>
+    <div id="pane-view"></div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
