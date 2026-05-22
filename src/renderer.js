@@ -46,6 +46,11 @@ const paneUrls = new Map(); // pane id → current URL string
 const modKeys = { alt: false, ctrl: false };
 window.addEventListener('keydown', e => {
   modKeys.alt = e.altKey; modKeys.ctrl = e.ctrlKey;
+  if (e.ctrlKey && e.key === 'l') {
+    e.preventDefault();
+    searchBar.focus();
+    return;
+  }
   // alt+arrows are handled as hotkeys; prevent the browser from acting on them
   // (e.g. alt+left navigating back in the search bar).
   if (e.altKey && document.activeElement !== searchBar &&
@@ -290,9 +295,13 @@ function createPaneDom(id) {
       navigateTo(newId, e.url);
     }
   });
-  // target="_blank" and window.open() → new pane; ctrl overrides to browser
+  // target="_blank", ctrl+click, and shift+click all fire setWindowOpenHandler
+  // in the main process (Electron v12+), which sends 'webview-new-window' IPC.
+  // The legacy DOM 'new-window' event is kept as a fallback with preventDefault
+  // so older Electron builds also avoid pop-out windows.
   wv.addEventListener('new-window', e => {
-    if (modKeys.ctrl) {
+    e.preventDefault();
+    if (e.disposition === 'new-window') {
       window.electronAPI.openExternal(e.url);
     } else {
       const newId = openPane();
@@ -302,8 +311,11 @@ function createPaneDom(id) {
   content.appendChild(wv);
   el.appendChild(content);
 
-  // Clicking anywhere in the pane makes it active
+  // Clicking anywhere in the pane (including inside its webview) makes it active.
+  // mousedown covers clicks on the pane chrome; webview 'focus' covers clicks
+  // inside the page itself, which don't bubble to the outer DOM.
   el.addEventListener('mousedown', () => setActive(id));
+  wv.addEventListener('focus', () => setActive(id));
 
   paneView.appendChild(el);
   return el;
@@ -332,6 +344,9 @@ function onDividerMouseDown(e) {
 
   dragState = { splitId, dir: meta.node.dir, x: meta.x, y: meta.y, w: meta.w, h: meta.h };
   paneView.classList.add(`is-dragging-${meta.node.dir}`);
+  // Webviews render in a separate compositor layer and capture all pointer
+  // events regardless of z-index.  Disable them for the drag duration.
+  paneView.querySelectorAll('webview').forEach(wv => { wv.style.pointerEvents = 'none'; });
 
   window.addEventListener('mousemove', onDragMouseMove);
   window.addEventListener('mouseup',   onDragMouseUp);
@@ -356,6 +371,7 @@ function onDragMouseMove(e) {
 function onDragMouseUp() {
   if (!dragState) return;
   paneView.classList.remove('is-dragging-v', 'is-dragging-h');
+  paneView.querySelectorAll('webview').forEach(wv => { wv.style.pointerEvents = ''; });
   dragState = null;
   window.removeEventListener('mousemove', onDragMouseMove);
   window.removeEventListener('mouseup',   onDragMouseUp);
@@ -527,9 +543,24 @@ function focusInDirection(dir) {
 function handleHotkey(key, shift) {
   const dir = { ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' }[key];
   if (!dir) return;
-  if (shift) focusInDirection(dir);
-  else resizeActive(dir);
+  if (shift) resizeActive(dir);
+  else focusInDirection(dir);
 }
 
 // IPC path: hotkeys forwarded from webview web contents by main.js
 window.electronAPI.onHotkey(({ key, shift }) => handleHotkey(key, shift));
+
+// IPC path: Ctrl+L pressed inside a webview
+window.electronAPI.onFocusSearchBar(() => searchBar.focus());
+
+// IPC path: window.open / ctrl+click / shift+click from any webview.
+//   disposition 'new-window'  → shift+click → open in system browser
+//   all other dispositions    → ctrl+click, target=_blank → open in new pane
+window.electronAPI.onWebviewNewWindow(({ url, disposition }) => {
+  if (disposition === 'new-window') {
+    window.electronAPI.openExternal(url);
+  } else {
+    const newId = openPane();
+    navigateTo(newId, url);
+  }
+});

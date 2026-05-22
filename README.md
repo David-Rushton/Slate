@@ -59,8 +59,9 @@ Packages are written to the `dist/` directory — an NSIS installer on Windows a
 
 | Shortcut | Action |
 |----------|--------|
-| **Alt+←/→/↑/↓** | Grow the active pane in that direction (resize) |
-| **Alt+Shift+←/→/↑/↓** | Move focus to the nearest pane in that direction |
+| **Ctrl+L** | Focus the search bar (select all, ready to type) |
+| **Alt+←/→/↑/↓** | Move focus to the nearest pane in that direction |
+| **Alt+Shift+←/→/↑/↓** | Grow the active pane in that direction (resize) |
 
 ### Mouse
 

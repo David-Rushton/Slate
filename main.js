@@ -76,6 +76,23 @@ app.on('web-contents-created', (_event, contents) => {
         const mainWin = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
         if (mainWin) mainWin.webContents.send('hotkey', { key: input.key, shift: input.shift });
       }
+      if (input.type === 'keyDown' && input.control && input.key === 'l') {
+        event.preventDefault();
+        const mainWin = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
+        if (mainWin) mainWin.webContents.send('focus-search-bar');
+      }
+    });
+
+    // In Electron v12+ window.open / ctrl+click / shift+click go through
+    // setWindowOpenHandler rather than the legacy 'new-window' DOM event.
+    // Return { action: 'deny' } to prevent a pop-out BrowserWindow, then
+    // tell the renderer to open the URL in a new pane or the system browser.
+    //   disposition 'new-window'  → shift+click → system browser
+    //   all other dispositions   → ctrl+click, target=_blank → new pane
+    contents.setWindowOpenHandler(({ url, disposition }) => {
+      const mainWin = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
+      if (mainWin) mainWin.webContents.send('webview-new-window', { url, disposition });
+      return { action: 'deny' };
     });
   }
 

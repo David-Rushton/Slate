@@ -102,13 +102,13 @@ body.platform-darwin #title-bar {
 }
 
 .pane-divider--v {
-  width: 6px;
+  width: 10px;
   transform: translateX(-50%);
   cursor: col-resize;
 }
 
 .pane-divider--h {
-  height: 6px;
+  height: 10px;
   transform: translateY(-50%);
   cursor: row-resize;
 }
@@ -145,6 +145,10 @@ body.platform-darwin #title-bar {
 #pane-view.is-dragging-v * { cursor: col-resize !important; }
 #pane-view.is-dragging-h,
 #pane-view.is-dragging-h * { cursor: row-resize !important; }
+
+/* Prevent webviews stealing pointer events while a boundary is being dragged.
+   Webviews render in a separate compositor layer and ignore z-index, so we
+   must disable them explicitly via JS (see onDividerMouseDown / onDragMouseUp). */
 
 /* ── Panes ────────────────────────────────────────────────────────────────── */
 
